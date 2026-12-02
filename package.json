@@ -1,0 +1,11 @@
+{
+  "name": "thqnhz.github.io",
+  "private": true,
+  "scripts": {
+    "build": "bun build src/main.ts --outfile docs/bundle.js",
+    "dev": "bun src/dev.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
+  }
+}
