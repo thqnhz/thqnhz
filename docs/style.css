@@ -8,7 +8,7 @@
     --surface: #313244;
 
     /* type scale: display / title / subtitle / body / caption */
-    --fs-display: clamp(2.75rem, 10vw, 5.5rem);
+    --fs-display: clamp(2.75rem, 12vw, 7rem);
     --fs-title: 1.5rem;
     --fs-subtitle: 1.25rem;
     --fs-header: 1.125rem;
@@ -28,21 +28,22 @@
 
 body {
     margin: 0;
-    padding: 4rem 0 0;
     min-height: 100svh;
     display: flex;
     flex-direction: column;
     font-family: "Inter", sans-serif;
+    font-size: var(--fs-body);
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background: var(--base);
     color: var(--text);
+    /* scaled tiles overflow the viewport edge; clip instead of scrolling */
+    overflow-x: clip;
 }
 
 .text { color: var(--text); }
 .mantle { background: var(--mantle); }
-.crust { background: var(--crust); }
 
 #header {
     position: fixed;
@@ -98,10 +99,10 @@ a:focus-visible {
 #main {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: 3rem;
-    padding: 4rem 1.5rem;
+    padding: 2.5rem 1.5rem;
 }
 
 #main h1 {
@@ -111,6 +112,10 @@ a:focus-visible {
     line-height: var(--lh-tight);
     letter-spacing: var(--tracking-display);
     text-wrap: balance;
+}
+
+#main h1 .accent {
+    color: var(--blue);
 }
 
 #main p {
@@ -123,9 +128,33 @@ a:focus-visible {
 
 .tiles {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 2rem;
     direction: rtl;
+    max-width: 46rem;
+}
+
+/* page arrival: one composed entrance, opt-in for motion-allowed users */
+@media (prefers-reduced-motion: no-preference) {
+    .hero > * {
+        animation: arrive 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .hero p {
+        animation-delay: 0.1s;
+    }
+
+    .tile {
+        animation: arrive 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation-delay: calc(0.2s + var(--i, 0) * 0.08s);
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
 }
 
 .tile {
@@ -140,26 +169,38 @@ a:focus-visible {
     border-radius: 8px;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color 0.15s ease-out;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease-out, background 0.15s ease-out;
 }
 
-.tile:hover {
+.tile:hover,
+.tile.hover,
+.tile.pinned {
+    transform: scale(1.12);
+    z-index: 1;
     border-color: var(--blue);
 }
 
 .tile:active {
-    border-color: var(--blue);
+    transform: scale(1.08);
     background: var(--crust);
 }
 
 .tile .git {
-    display: none;
     position: absolute;
     top: 1rem;
     right: 1rem;
     width: 28px;
     height: 28px;
     background-color: var(--subtext);
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.25);
+    filter: blur(4px);
+    transition:
+        opacity 0.15s cubic-bezier(0.2, 0, 0, 1),
+        transform 0.15s cubic-bezier(0.2, 0, 0, 1),
+        filter 0.15s cubic-bezier(0.2, 0, 0, 1),
+        visibility 0s 0.15s;
     mask: url("static/svgs/github.svg") no-repeat center / contain;
     -webkit-mask: url("static/svgs/github.svg") no-repeat center / contain;
 }
@@ -191,32 +232,19 @@ h2 .lang {
     vertical-align: -5px;
 }
 
-.tile.expanded .git {
-    display: inline-block;
+.tile:hover .git,
+.tile.hover .git,
+.tile.pinned .git {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition-delay: 0s;
 }
 
-.tile.fading h2,
-.tile.fading h2 .lang,
-.tile.fading p,
-.tile.fading .git {
-    transition: none;
-    opacity: 0;
+.tile.pinned .git {
+    background-color: var(--blue);
 }
-
-.tile h2,
-.tile h2 .lang,
-.tile p,
-.tile .git {
-    transition: opacity 0.12s ease-out;
-}
-
-.tile.expanded {
-    grid-column: 1 / -1;
-    aspect-ratio: auto;
-    border-color: var(--blue);
-}
-
-.tile.expanded p { margin: 0.75rem 0 0; }
 
 .tile h2 {
     margin: 0;
@@ -225,6 +253,7 @@ h2 .lang {
     line-height: var(--lh-tight);
     letter-spacing: var(--tracking-tight);
     color: var(--text);
+    overflow-wrap: break-word;
 }
 
 .tile p {
@@ -233,34 +262,53 @@ h2 .lang {
     font-size: var(--fs-caption);
     line-height: var(--lh-body);
     text-wrap: pretty;
-}
-
-#footer {
-    padding: 1.5rem 2rem;
-    text-align: center;
-    color: var(--subtext);
-    font-size: var(--fs-caption);
-}
-
-@media (max-width: 400px) {
-    .tiles {
-        grid-template-columns: 1fr;
-    }
+    overflow-wrap: break-word;
 }
 
 @media (min-width: 640px) {
     #header { padding: 0 4rem; }
-    #footer { padding: 1.5rem 4rem; }
     #main {
-        grid-template-columns: 1fr 1fr;
+        padding: 2.5rem clamp(4rem, 8vw, 8rem);
+    }
+}
+
+/* phones: compact 2-up tiles instead of one giant column */
+@media (max-width: 639px) {
+    .tiles {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .tile {
+        padding: 1rem;
+    }
+
+    .tile h2 {
+        font-size: 1.125rem;
+    }
+
+    h2 .lang {
+        width: 20px;
+        height: 20px;
+        vertical-align: -4px;
+    }
+
+    .tile p {
+        font-size: 0.8125rem;
+    }
+}
+@media (min-width: 1200px) {
+    #main {
+        /* minmax(0, 1fr): without it the tiles grid's min-content (4 tracks) forces the column wide */
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 6rem;
-        padding: 4rem clamp(4rem, 8vw, 8rem);
         align-items: center;
     }
     .tiles {
-        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-        max-width: 52rem;
+        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+        max-width: 62rem;
         width: 100%;
-        justify-self: end;
+        /* physical right alignment; justify-self misbehaves with the rtl direction trick */
+        margin-left: auto;
     }
 }
